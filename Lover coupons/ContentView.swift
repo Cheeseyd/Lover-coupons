@@ -117,6 +117,7 @@ struct RedeemView: View {
         let code = pending.trimmingCharacters(in: .whitespacesAndNewlines)
         let id: String
         if let url = URL(string: code), url.scheme == "https", url.host == API.base.host, url.pathComponents.count == 3, url.pathComponents[1] == "redeem" { id = url.lastPathComponent }
+        else if code.lowercased().hasPrefix("coupon:") { id = String(code.dropFirst(7)).trimmingCharacters(in: .whitespacesAndNewlines) }
         else { id = code }
         guard UUID(uuidString: id) != nil else { message = "Invalid coupon code."; return }
         do {
