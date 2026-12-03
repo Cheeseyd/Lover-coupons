@@ -1,0 +1,53 @@
+name: Build unsigned iOS IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fix project paths
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("Lover coupons.xcodeproj/project.pbxproj")
+          s = p.read_text()
+          s = s.replace('path = "/Users/user289857/Desktop/Lover coupons/Lover coupons";', 'path = "Lover coupons";')
+          s = s.replace('sourceTree = "<absolute>";', 'sourceTree = "<group>";')
+          p.write_text(s)
+          PY
+
+      - name: Build iOS app
+        run: |
+          xcodebuild \
+            -project "Lover coupons.xcodeproj" \
+            -target "Lover coupons" \
+            -configuration Release \
+            -sdk iphoneos \
+            ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CONFIGURATION_BUILD_DIR="$PWD/build" \
+            INFOPLIST_KEY_NSCameraUsageDescription="Scan coupons to redeem them" \
+            build
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R "build/Lover coupons.app" Payload/
+          zip -qry LoverCoupons.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: LoverCoupons-unsigned-IPA
+          path: LoverCoupons.ipa
+          if-no-files-found: error
