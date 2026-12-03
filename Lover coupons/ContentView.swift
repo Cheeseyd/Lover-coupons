@@ -28,6 +28,7 @@ struct CreateCouponView: View {
     @AppStorage("senderName") private var senderName = ""
     @State private var coupon = ""
     @State private var pass: PKPass?
+    @State private var shareURL: URL?
     @State private var showing = false
     @State private var busy = false
     @State private var message = ""
@@ -41,22 +42,34 @@ struct CreateCouponView: View {
                     TextField("A movie night together", text: $coupon, axis: .vertical)
                     TextField("From", text: $senderName)
                 }
-                Button(busy ? "Creating…" : "Add to Apple Wallet") { Task { await create() } }
+                Button(busy ? "Creating…" : "Create coupon") { Task { await create() } }
                     .disabled(busy || coupon.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || senderName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                if let shareURL {
+                    Section("Created coupon") {
+                        Button("Add to Apple Wallet") {
+                            if PKAddPassesViewController.canAddPasses() { showing = true }
+                            else { message = "Wallet unavailable." }
+                        }
+                        ShareLink(item: shareURL) { Label("Share coupon / AirDrop", systemImage: "square.and.arrow.up") }
+                    }
+                }
                 if !message.isEmpty { Text(message) }
             }.navigationTitle("Love Coupons")
             .sheet(isPresented: $showing) { if let pass { PassView(pass: pass) } }
         }
     }
     private func create() async {
-        busy = true; message = ""; defer { busy = false }
+        busy = true; message = ""; shareURL = nil; pass = nil; defer { busy = false }
         do {
             var url = URLComponents(url: API.base.appendingPathComponent("coupon"), resolvingAgainstBaseURL: false)!
             url.queryItems = [.init(name: "text", value: coupon), .init(name: "from", value: senderName)]
             let data = try await API.request(url.url!)
             pass = try PKPass(data: data)
-            guard PKAddPassesViewController.canAddPasses() else { message = "Wallet unavailable."; return }
-            showing = true
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let file = folder.appendingPathComponent("LoveCoupon.pkpass")
+            try data.write(to: file, options: .atomic)
+            shareURL = file
         } catch { message = error.localizedDescription }
     }
 }
