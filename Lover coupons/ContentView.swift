@@ -120,7 +120,7 @@ struct RedeemView: View {
         else { id = code }
         guard UUID(uuidString: id) != nil else { message = "Invalid coupon code."; return }
         do {
-            let data = try await API.request(API.base.appendingPathComponent("redeem").appendingPathComponent(id), method: "POST")
+            let data = try await API.request(API.base.appendingPathComponent("redeem").appendingPathComponent(id), method: "GET")
             message = String(data: data, encoding: .utf8) ?? "Coupon redeemed."
         } catch { message = error.localizedDescription }
     }
