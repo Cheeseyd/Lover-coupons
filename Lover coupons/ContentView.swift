@@ -1,6 +1,7 @@
 import SwiftUI
 import PassKit
 import VisionKit
+import Vision
 
 struct ContentView: View {
     var body: some View {
